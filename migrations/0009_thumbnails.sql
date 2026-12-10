@@ -1,0 +1,1 @@
+ALTER TABLE public_images ADD COLUMN thumb_bytes INTEGER NOT NULL DEFAULT 0;

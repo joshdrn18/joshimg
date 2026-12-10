@@ -7,3 +7,8 @@
   Cache-Control: no-store
 /admin.html
   Cache-Control: no-store
+
+/community
+  Cache-Control: no-store
+/community.html
+  Cache-Control: no-store

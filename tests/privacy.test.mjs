@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {onRequestGet as getImage} from '../functions/p/[id].js';
+import {onRequestGet as list,onRequestPatch as patch,onRequestDelete as remove} from '../functions/api/public-images.js';
+import {onRequestGet as adminList} from '../functions/api/images.js';
+import {onRequestGet as adminImage} from '../functions/img/[id].js';
+import {hashToken,accountRate} from '../functions/_public.js';
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',I='33333333-3333-4333-8333-333333333333',J='44444444-4444-4444-8444-444444444444',K='55555555-5555-4555-8555-555555555555';
+const ta='a'.repeat(64),tb='b'.repeat(64);
+function prepare(sql){let args=[];return {bind(...a){args=a;return this},async first(){return db.prepare(sql).get(...args)||null},async all(){return {results:db.prepare(sql).all(...args)}},async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}}}}
+const env={SESSION_SECRET:'local-test-only',DB:{prepare,async batch(stmts){return Promise.all(stmts.map(x=>x.all()))}},IMAGES:{async get(key){return {body:new Uint8Array([1,2,3]),size:3}},async delete(){throw Error('Unauthorized deletion must never reach R2')}}};
+const req=(path,token,method='GET',body)=>new Request('https://example.test'+path,{method,headers:{...(token?{Cookie:'jimg_public='+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+const userInsert=db.prepare('INSERT INTO public_users(id,username,password_hash,created_at) VALUES(?,?,?,?)');userInsert.run(A,'alice','unused','2026-01-01');userInsert.run(B,'bob','unused','2026-01-01');const s=db.prepare('INSERT INTO public_sessions VALUES(?,?,?)');s.run(await hashToken(ta),A,Date.now()+60000);s.run(await hashToken(tb),B,Date.now()+60000);
+const insert=db.prepare('INSERT INTO public_images(id,owner_id,object_key,filename,content_type,size_bytes,sha256,created_at,state,thumb_bytes) VALUES(?,?,?,?,?,?,?,?,?,?)');insert.run(I,A,'community/'+I,'private.png','image/png',3,'x','2026-01-01','private',3);insert.run(J,B,'community/'+J,'community.png','image/png',3,'x','2026-01-01','community',0);
+db.prepare('INSERT INTO images(id,object_key,filename,content_type,size_bytes,created_at,owner_only) VALUES(?,?,?,?,?,?,1)').run(K,'images/'+K,'admin.png','image/png',3,'2026-01-01');
+test('private original and thumbnail are isolated from anonymous and other users',async()=>{for(const suffix of ['','?thumb=1']){for(const token of [null,tb])assert.equal((await getImage({request:req('/p/'+I+suffix,token),env,params:{id:I}})).status,404);assert.equal((await getImage({request:req('/p/'+I+suffix,ta),env,params:{id:I}})).status,200)}});
+test('community lists only explicitly shared community assets, never admin or private images',async()=>{const res=await list({request:req('/api/public-images?view=community',ta),env});assert.equal(res.status,200);assert.deepEqual((await res.json()).rows.map(r=>r.id),[J]);const mine=await list({request:req('/api/public-images',ta),env});const m=await mine.json();assert.deepEqual(m.rows.map(r=>r.id),[I]);assert.equal(m.usage.bytes,6)});
+test('cross-owner visibility changes and delete denied',async()=>{assert.equal((await patch({request:req('/api/public-images',tb,'PATCH',{id:I,state:'community'}),env})).status,404);assert.equal((await remove({request:req('/api/public-images?id='+I,tb,'DELETE'),env})).status,404)});
+test('public user cannot access admin API or locked admin direct image',async()=>{assert.equal((await adminList({request:req('/api/images',ta),env})).status,401);assert.equal((await adminImage({request:req('/img/'+K,ta),env,params:{id:K}})).status,404)});
+test('visibility can be changed by owner and relocked',async()=>{assert.equal((await patch({request:req('/api/public-images',ta,'PATCH',{id:I,state:'link'}),env})).status,200);assert.equal((await getImage({request:req('/p/'+I),env,params:{id:I}})).status,200);await patch({request:req('/api/public-images',ta,'PATCH',{id:I,state:'private'}),env});assert.equal((await getImage({request:req('/p/'+I),env,params:{id:I}})).status,404)});
+test('account upload counter does not depend on IP',async()=>{for(let i=0;i<10;i++)assert.equal(await accountRate(env,A,'test-upload',10),true);assert.equal(await accountRate(env,A,'test-upload',10),false);assert.equal(await accountRate(env,B,'test-upload',10),true)});
