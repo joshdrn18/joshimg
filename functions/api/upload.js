@@ -61,6 +61,9 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
+  const buffer=await file.arrayBuffer();
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),x=>x.toString(16).padStart(2,'0')).join('');
+  const duplicate=await env.DB.prepare('SELECT COUNT(*) AS n FROM images WHERE sha256=? AND deleted_at IS NULL').bind(hash).first();
   const id = crypto.randomUUID();
   const key = `images/${id}`;
   const filename = cleanName(file.name);
@@ -70,7 +73,7 @@ export async function onRequestPost({ request, env }) {
   try {
     await env.IMAGES.put(
       key,
-      await file.arrayBuffer(),
+      buffer,
       {
         httpMetadata: {
           contentType: file.type,
@@ -101,8 +104,8 @@ export async function onRequestPost({ request, env }) {
   try {
     await env.DB.prepare(
       `INSERT INTO images
-        (id, object_key, filename, content_type, size_bytes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
+        (id, object_key, filename, content_type, size_bytes, created_at, sha256)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         id,
@@ -110,7 +113,8 @@ export async function onRequestPost({ request, env }) {
         filename,
         file.type,
         file.size,
-        createdAt
+        createdAt,
+        hash
       )
       .run();
   } catch (e) {
@@ -138,11 +142,13 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
+  try{await env.DB.prepare('INSERT INTO activity(action,image_id,detail,created_at) VALUES(?,?,?,?)').bind('upload',id,filename,createdAt).run()}catch(e){console.error('Activity write failed',e?.message)}
   // Kirim URL gambar jika upload berhasil.
   const origin = new URL(request.url).origin;
 
   return json({
     ok: true,
+    duplicateCount: Number(duplicate?.n||0),
     image: {
       id,
       filename,
