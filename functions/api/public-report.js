@@ -1,0 +1,4 @@
+import {json,safeId} from '../_shared.js';
+import {rate,sameOrigin} from '../_sharing.js';
+import {user,denied} from '../_public.js';
+export async function onRequestPost({request,env}){if(!sameOrigin(request))return json({error:'Origin rejected.'},403);const u=await user(request,env);if(!u)return denied();if(!await rate(request,env,'public-report:'+u.id,5,86400))return json({error:'Daily report limit reached.'},429);let b;try{b=await request.json()}catch{return json({error:'Invalid request.'},400)}if(!b||typeof b.id!=='string'||!safeId(b.id)||!['spam','copyright','harmful','other'].includes(b.reason))return json({error:'Invalid report.'},400);const r=await env.DB.prepare("INSERT INTO public_reports(id,image_id,reason,created_at) SELECT ?,id,?,? FROM public_images WHERE id=? AND state IN ('link','community')").bind(crypto.randomUUID(),b.reason,new Date().toISOString(),b.id).run();return r.meta.changes?json({ok:true}):json({error:'Image unavailable.'},404)}
