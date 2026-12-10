@@ -2,6 +2,7 @@
 import { json, requireAdmin } from '../_shared.js';
 
 import {imageType,sha256} from '../_imagecheck.js';
+import {boundedForm} from '../_public.js';
 import {sameOrigin} from '../_sharing.js';
 const TYPES = new Set([
   'image/jpeg',
@@ -40,7 +41,7 @@ export async function onRequestPost({ request, env }) {
   let form;
 
   try {
-    form = await request.formData();
+    form = await boundedForm(request,maxMb*1024*1024+65536);
   } catch {
     return json({ error: 'Invalid upload form.' }, 400);
   }
