@@ -16,7 +16,7 @@ async function loadAnalytics(){const seq=++analyticsSeq;message($('#globalMessag
 $('#globalRefresh').onclick=loadAnalytics;
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function exportRows(){return state.images.map(x=>({id:x.id,filename:x.filename,contentType:x.contentType,sizeBytes:x.sizeBytes,createdAt:x.createdAt,folder:x.folder,tags:x.tags,favorite:x.favorite,protected:x.protected,expires:x.expires,embed:x.embed,directUrl:urlFor(x.directUrl),viewerUrl:urlFor(x.viewerUrl)}))}
-$('#exportJSON').onclick=()=>download('joshimg-metadata.json',JSON.stringify({version:'3.0',exportedAt:new Date().toISOString(),folders:folders(),images:exportRows()},null,2),'application/json');
+$('#exportJSON').onclick=()=>download('joshimg-metadata.json',JSON.stringify({version:'3.1',exportedAt:new Date().toISOString(),folders:folders(),images:exportRows()},null,2),'application/json');
 const csv=v=>{let s=Array.isArray(v)?v.join('; '):String(v??'');if(/^[=+\-@\t\r\n]/.test(s.trimStart()))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 $('#exportCSV').onclick=()=>{const rows=exportRows(),keys=['id','filename','contentType','sizeBytes','createdAt','folder','tags','favorite','protected','expires','embed','directUrl','viewerUrl'];download('joshimg-metadata.csv',[keys.join(','),...rows.map(r=>keys.map(k=>csv(r[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8')};
 navigate('overview');
