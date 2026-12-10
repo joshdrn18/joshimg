@@ -1,6 +1,8 @@
 
 import { json, requireAdmin } from '../_shared.js';
 
+import {imageType,sha256} from '../_imagecheck.js';
+import {sameOrigin} from '../_sharing.js';
 const TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -18,6 +20,7 @@ export async function onRequestPost({ request, env }) {
   // Pastikan pengguna sudah login sebagai admin.
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
+  if(!sameOrigin(request))return json({error:'Origin rejected.'},403);
 
   // Pastikan binding Cloudflare tersedia.
   if (!env.IMAGES || !env.DB) {
@@ -32,6 +35,7 @@ export async function onRequestPost({ request, env }) {
     Math.min(25, Number(env.MAX_UPLOAD_MB) || 10)
   );
 
+  if(Number(request.headers.get('content-length'))>maxMb*1024*1024+65536)return json({error:'Upload exceeds size limit.'},413);
   // Baca form upload.
   let form;
 
@@ -62,7 +66,8 @@ export async function onRequestPost({ request, env }) {
   }
 
   const buffer=await file.arrayBuffer();
-  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),x=>x.toString(16).padStart(2,'0')).join('');
+  if(imageType(buffer)!==file.type)return json({error:'File signature does not match the image format, or the file is truncated.'},415);
+  const hash=await sha256(buffer);
   const duplicate=await env.DB.prepare('SELECT COUNT(*) AS n FROM images WHERE sha256=? AND deleted_at IS NULL').bind(hash).first();
   const id = crypto.randomUUID();
   const key = `images/${id}`;
@@ -94,7 +99,6 @@ export async function onRequestPost({ request, env }) {
     return json(
       {
         error: 'Could not upload image to storage.',
-        detail: e?.message || String(e),
       },
       500
     );
@@ -136,7 +140,6 @@ export async function onRequestPost({ request, env }) {
     return json(
       {
         error: 'Could not save image metadata.',
-        detail: e?.message || String(e),
       },
       500
     );
