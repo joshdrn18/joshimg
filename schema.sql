@@ -24,3 +24,7 @@ INSERT OR IGNORE INTO folders(name,created_at) SELECT DISTINCT folder,datetime('
 CREATE TABLE IF NOT EXISTS image_views (image_id TEXT NOT NULL, day TEXT NOT NULL, viewer_hits INTEGER NOT NULL DEFAULT 0, direct_hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(image_id,day));
 CREATE TABLE IF NOT EXISTS rate_limits (scope TEXT NOT NULL, bucket TEXT NOT NULL, window INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(scope,bucket,window));
 CREATE INDEX IF NOT EXISTS idx_rate_window ON rate_limits(window);
+
+CREATE TABLE IF NOT EXISTS albums (id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT);
+CREATE TABLE IF NOT EXISTS album_items (album_id TEXT NOT NULL, image_id TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(album_id,image_id));
+CREATE INDEX IF NOT EXISTS idx_album_items ON album_items(album_id,position);
