@@ -1,0 +1,2 @@
+'use strict';
+(async()=>{const direct=document.querySelector('.viewer-stage img')?.src;if(!direct)return;async function copyLink(url){try{await navigator.clipboard.writeText(url);document.querySelector('#viewerStatus').textContent='Link copied.'}catch{window.prompt('Copy link:',url)}}document.querySelector('#copyViewer').onclick=()=>copyLink(location.origin+location.pathname);document.querySelector('#copyDirect').onclick=()=>copyLink(direct)})();
