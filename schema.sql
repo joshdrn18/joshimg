@@ -9,7 +9,11 @@ CREATE TABLE IF NOT EXISTS images (
   tags TEXT NOT NULL DEFAULT '[]',
   favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),
   deleted_at TEXT,
-  sha256 TEXT
+  sha256 TEXT,
+  share_hash TEXT,
+  share_expires TEXT,
+  share_version INTEGER NOT NULL DEFAULT 0,
+  share_embed INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_images_created_at ON images(created_at DESC);
 CREATE TABLE IF NOT EXISTS folders (name TEXT PRIMARY KEY, created_at TEXT NOT NULL);
@@ -17,3 +21,6 @@ CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, actio
 CREATE INDEX IF NOT EXISTS idx_images_active ON images(deleted_at, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_images_hash ON images(sha256);
 INSERT OR IGNORE INTO folders(name,created_at) SELECT DISTINCT folder,datetime('now') FROM images WHERE folder<>'';
+CREATE TABLE IF NOT EXISTS image_views (image_id TEXT NOT NULL, day TEXT NOT NULL, viewer_hits INTEGER NOT NULL DEFAULT 0, direct_hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(image_id,day));
+CREATE TABLE IF NOT EXISTS rate_limits (scope TEXT NOT NULL, bucket TEXT NOT NULL, window INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(scope,bucket,window));
+CREATE INDEX IF NOT EXISTS idx_rate_window ON rate_limits(window);

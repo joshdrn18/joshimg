@@ -1,0 +1,7 @@
+ALTER TABLE images ADD COLUMN share_hash TEXT;
+ALTER TABLE images ADD COLUMN share_expires TEXT;
+ALTER TABLE images ADD COLUMN share_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE images ADD COLUMN share_embed INTEGER NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS image_views (image_id TEXT NOT NULL, day TEXT NOT NULL, viewer_hits INTEGER NOT NULL DEFAULT 0, direct_hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(image_id,day));
+CREATE TABLE IF NOT EXISTS rate_limits (scope TEXT NOT NULL, bucket TEXT NOT NULL, window INTEGER NOT NULL, hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(scope,bucket,window));
+CREATE INDEX IF NOT EXISTS idx_rate_window ON rate_limits(window);
