@@ -1,15 +1,2 @@
-export async function onRequestGet() {
-  return new Response(JSON.stringify({
-    ok: true,
-    service: "joshimg",
-    status: "healthy",
-    timestamp: new Date().toISOString()
-  }), {
-    status: 200,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff"
-    }
-  });
-}
+import {json} from './_shared.js';
+export async function onRequestGet({env}){let db=false,storage=false;try{if(env.DB){await env.DB.prepare('SELECT id FROM images LIMIT 1').all();db=true}}catch{}try{if(env.IMAGES){await env.IMAGES.list({limit:1});storage=true}}catch{}const auth=Boolean(env.ADMIN_PASSWORD&&env.SESSION_SECRET);const ok=db&&storage&&auth;return json({ok,service:'joshimg',version:'2.0.0',status:ok?'healthy':'degraded',checks:{database:db,storage,authConfigured:auth},timestamp:new Date().toISOString()},ok?200:503)}
