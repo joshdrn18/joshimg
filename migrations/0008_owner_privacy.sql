@@ -1,0 +1,1 @@
+ALTER TABLE images ADD COLUMN owner_only INTEGER NOT NULL DEFAULT 0 CHECK(owner_only IN (0,1));

@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS images (
   share_hash TEXT,
   share_expires TEXT,
   share_version INTEGER NOT NULL DEFAULT 0,
-  share_embed INTEGER NOT NULL DEFAULT 1
+  share_embed INTEGER NOT NULL DEFAULT 1,
+  owner_only INTEGER NOT NULL DEFAULT 0 CHECK(owner_only IN (0,1))
 );
 CREATE INDEX IF NOT EXISTS idx_images_created_at ON images(created_at DESC);
 CREATE TABLE IF NOT EXISTS folders (name TEXT PRIMARY KEY, created_at TEXT NOT NULL);

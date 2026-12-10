@@ -108,8 +108,8 @@ export async function onRequestPost({ request, env }) {
   try {
     await env.DB.prepare(
       `INSERT INTO images
-        (id, object_key, filename, content_type, size_bytes, created_at, sha256)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+        (id, object_key, filename, content_type, size_bytes, created_at, sha256, owner_only)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
     )
       .bind(
         id,
